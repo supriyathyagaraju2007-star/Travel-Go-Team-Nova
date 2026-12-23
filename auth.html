@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}Sign In — Travel Go{% endblock %}
+
+{% block content %}
+<div class="container">
+  {% if error_message %}
+    <div class="alert alert-error mt-3">{{ error_message }}</div>
+  {% endif %}
+
+  <div class="auth-wrap">
+    <div class="auth-visual">
+      <img src="{{ url_for('static', filename='images/dest-maldives.jpg') }}" alt="Maldives overwater bungalows" />
+      <div class="auth-visual-inner">
+        <span class="badge badge-featured" style="margin-bottom:12px;">Travel Go Cloud</span>
+        <h2 style="margin:0 0 8px; font-size:1.75rem; font-weight:800;">Your next escape is one click away.</h2>
+        <p style="margin:0; opacity:0.88; font-size:0.92rem;">
+          Sync itineraries, save dream destinations, receive instant SNS trip alerts, and manage bookings effortlessly.
+        </p>
+      </div>
+    </div>
+
+    <div class="auth-form-panel">
+      <div class="pill-tabs mb-3" id="authModeTabs">
+        <button type="button" class="pill-tab active" data-mode="login">Sign In</button>
+        <button type="button" class="pill-tab" data-mode="register">Create Account</button>
+      </div>
+
+      <div id="authError" class="alert alert-error hidden"></div>
+
+      <!-- Sign In Form -->
+      <form id="loginForm" data-next="{{ next_url or '/' }}">
+        <div class="field">
+          <label for="loginEmail">Email Address</label>
+          <input type="email" id="loginEmail" class="input" placeholder="alex@travelgo.demo" required />
+        </div>
+        <div class="field mt-2">
+          <label for="loginPassword">Password</label>
+          <input type="password" id="loginPassword" class="input" placeholder="••••••••" required />
+        </div>
+        <button type="submit" class="btn btn-primary btn-lg btn-block mt-3">Sign In to Travel Go</button>
+      </form>
+
+      <!-- Register Form -->
+      <form id="registerForm" class="hidden" data-next="{{ next_url or '/' }}">
+        <div class="field">
+          <label for="regName">Full Name</label>
+          <input type="text" id="regName" class="input" placeholder="Jordan Lee" required />
+        </div>
+        <div class="field mt-2">
+          <label for="regEmail">Email Address</label>
+          <input type="email" id="regEmail" class="input" placeholder="jordan@example.com" required />
+        </div>
+        <div class="field mt-2">
+          <label for="regPhone">Phone Number (Optional)</label>
+          <input type="tel" id="regPhone" class="input" placeholder="+1-555-0188" />
+        </div>
+        <div class="field mt-2">
+          <label for="regPassword">Password (min 6 chars)</label>
+          <input type="password" id="regPassword" class="input" minlength="6" required />
+        </div>
+        <button type="submit" class="btn btn-coral btn-lg btn-block mt-3">Create Free Account</button>
+      </form>
+
+      <div class="demo-box">
+        <div style="font-size:0.76rem; font-weight:700; text-transform:uppercase; color:var(--sky-600); margin-bottom:8px;">
+          Quick Demo Accounts
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button type="button" class="btn btn-outline btn-sm" id="fillTravelerBtn">Fill Traveler Demo</button>
+          <button type="button" class="btn btn-outline btn-sm" id="fillAdminBtn">Fill Admin Demo</button>
+        </div>
+        <small class="text-subtle" style="display:block; margin-top:8px;">
+          Traveler: <code>alex@travelgo.demo</code> / <code>Travel123!</code><br/>
+          Admin: <code>admin@travelgo.demo</code> / <code>Admin123!</code>
+        </small>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    window.initAuthPage();
+  });
+</script>
+{% endblock %}

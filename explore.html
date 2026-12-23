@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% block title %}Explore Flights, Hotels & Packages — Travel Go{% endblock %}
+
+{% block content %}
+<section class="page-banner">
+  <div class="container">
+    <h1>Explore Travel Go</h1>
+    <p>Search and filter flights, boutique stays, and curated tour packages with real-time availability.</p>
+  </div>
+</section>
+
+<section class="section-tight">
+  <div class="container">
+    <div class="explore-layout">
+      <!-- Sidebar Filters -->
+      <aside class="filter-panel">
+        <h3>Filter Results</h3>
+
+        <div class="filter-group">
+          <label class="text-subtle" style="font-size:0.75rem; font-weight:700; text-transform:uppercase;">Category</label>
+          <select id="filterCategory" class="select mt-1">
+            <option value="all" {% if initial_category == 'all' %}selected{% endif %}>All Trips</option>
+            <option value="flight" {% if initial_category == 'flight' %}selected{% endif %}>Flights</option>
+            <option value="hotel" {% if initial_category == 'hotel' %}selected{% endif %}>Hotels & Villas</option>
+            <option value="package" {% if initial_category == 'package' %}selected{% endif %}>Tour Packages</option>
+          </select>
+        </div>
+
+        <div class="filter-group">
+          <label for="filterQuery" class="text-subtle" style="font-size:0.75rem; font-weight:700; text-transform:uppercase;">Destination / Keyword</label>
+          <input type="text" id="filterQuery" class="input mt-1" placeholder="e.g. Tokyo, Bali, Rail…" value="{{ initial_query }}" />
+        </div>
+
+        <div class="filter-group">
+          <label for="filterOrigin" class="text-subtle" style="font-size:0.75rem; font-weight:700; text-transform:uppercase;">Departure / Area</label>
+          <input type="text" id="filterOrigin" class="input mt-1" placeholder="e.g. London, Zurich…" value="{{ initial_origin }}" />
+        </div>
+
+        <div class="filter-group">
+          <label for="filterMaxPrice" class="text-subtle" style="font-size:0.75rem; font-weight:700; text-transform:uppercase;">
+            Max Price: <strong id="maxPriceLabel" class="text-teal">$3,000</strong>
+          </label>
+          <input type="range" id="filterMaxPrice" min="150" max="3000" step="50" value="3000" style="width:100%; margin-top:8px; accent-color:var(--teal-500);" />
+        </div>
+
+        <div class="filter-group">
+          <label for="filterMinRating" class="text-subtle" style="font-size:0.75rem; font-weight:700; text-transform:uppercase;">Minimum Rating</label>
+          <select id="filterMinRating" class="select mt-1">
+            <option value="">Any Rating</option>
+            <option value="4.5">4.5+ Stars</option>
+            <option value="4.8">4.8+ Stars</option>
+            <option value="4.9">4.9+ Stars</option>
+          </select>
+        </div>
+
+        <div style="display:flex; gap:8px;">
+          <button type="button" id="applyFiltersBtn" class="btn btn-primary btn-block btn-sm">Apply Filters</button>
+          <button type="button" id="resetFiltersBtn" class="btn btn-outline btn-sm">Reset</button>
+        </div>
+      </aside>
+
+      <!-- Results Area -->
+      <div>
+        <div class="results-toolbar">
+          <div>
+            <strong id="resultsCount" style="font-size:1.02rem; color:var(--ocean-900);">Loading listings…</strong>
+          </div>
+          <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+            <label for="sortSelect" class="text-subtle" style="font-size:0.84rem; font-weight:600;">Sort by:</label>
+            <select id="sortSelect" class="select" style="width:auto; padding:8px 12px;">
+              <option value="featured">Featured & Top Rated</option>
+              <option value="price_asc">Price: Low to High</option>
+              <option value="price_desc">Price: High to Low</option>
+              <option value="rating">Highest Rated</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="pill-tabs mb-3" id="exploreQuickTabs">
+          <button type="button" class="pill-tab {% if initial_category == 'all' %}active{% endif %}" data-cat="all">All Trips</button>
+          <button type="button" class="pill-tab {% if initial_category == 'flight' %}active{% endif %}" data-cat="flight">Flights</button>
+          <button type="button" class="pill-tab {% if initial_category == 'hotel' %}active{% endif %}" data-cat="hotel">Hotels</button>
+          <button type="button" class="pill-tab {% if initial_category == 'package' %}active{% endif %}" data-cat="package">Packages</button>
+        </div>
+
+        <div id="exploreGrid" class="cards-grid" style="grid-template-columns: repeat(2, 1fr);"></div>
+        <div id="exploreEmpty" class="empty-state hidden">
+          <h3 style="margin:0 0 8px; color:var(--ocean-900);">No matching trips found</h3>
+          <p style="margin:0 0 16px;">Try broadening your destination keyword or raising your maximum price filter.</p>
+          <button type="button" class="btn btn-outline btn-sm" id="emptyResetBtn">Clear All Filters</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    window.initExplorePage();
+  });
+</script>
+{% endblock %}

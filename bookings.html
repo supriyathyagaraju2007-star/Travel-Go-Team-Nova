@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+{% block title %}My Trips & Wishlist — Travel Go{% endblock %}
+
+{% block content %}
+<section class="page-banner">
+  <div class="container">
+    <h1>My Trips & Itineraries</h1>
+    <p>Manage bookings, modify dates or guests, download printable e-tickets, and review SNS travel alerts.</p>
+  </div>
+</section>
+
+<section class="section-tight">
+  <div class="container">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:22px;">
+      <div class="pill-tabs" id="tripsTabs">
+        <button type="button" class="pill-tab active" data-tab="all">All Bookings</button>
+        <button type="button" class="pill-tab" data-tab="confirmed">Confirmed</button>
+        <button type="button" class="pill-tab" data-tab="checked_in">Checked In</button>
+        <button type="button" class="pill-tab" data-tab="completed">Completed</button>
+        <button type="button" class="pill-tab" data-tab="cancelled">Cancelled</button>
+        <button type="button" class="pill-tab" data-tab="wishlist">Saved Wishlist</button>
+      </div>
+      <a href="{{ url_for('explore') }}" class="btn btn-primary btn-sm">+ Book New Trip</a>
+    </div>
+
+    <div id="tripsContainer">
+      <p class="text-muted">Loading your itineraries…</p>
+    </div>
+
+    <div id="wishlistContainer" class="cards-grid hidden"></div>
+  </div>
+</section>
+
+<!-- Modify Booking Modal -->
+<div class="modal-backdrop hidden" id="modifyModal">
+  <div class="modal-dialog">
+    <div class="modal-header">
+      <h3>Modify Reservation</h3>
+      <button type="button" class="icon-btn" data-close-modal="modifyModal">✕</button>
+    </div>
+    <form id="modifyBookingForm">
+      <input type="hidden" id="modBookingId" />
+      <div class="alert alert-info" id="modListingLabel"></div>
+      <div class="form-grid-2">
+        <div class="field">
+          <label for="modStartDate">Start / Departure Date</label>
+          <input type="date" id="modStartDate" class="input" required />
+        </div>
+        <div class="field">
+          <label for="modEndDate">End / Check-Out Date</label>
+          <input type="date" id="modEndDate" class="input" />
+        </div>
+      </div>
+      <div class="form-grid-2 mt-2">
+        <div class="field">
+          <label for="modQuantity">Travelers / Rooms</label>
+          <input type="number" id="modQuantity" class="input" min="1" max="20" required />
+        </div>
+        <div class="field">
+          <label for="modTier">Class / Tier</label>
+          <input type="text" id="modTier" class="input" placeholder="e.g. Business, Deluxe Ocean View" />
+        </div>
+      </div>
+      <div class="field mt-2">
+        <label for="modRequests">Special Requests</label>
+        <textarea id="modRequests" class="textarea"></textarea>
+      </div>
+      <div id="modError" class="alert alert-error hidden mt-2"></div>
+      <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:18px;">
+        <button type="button" class="btn btn-outline btn-sm" data-close-modal="modifyModal">Cancel</button>
+        <button type="submit" class="btn btn-primary btn-sm">Save Changes & Notify</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Cancel Booking Modal -->
+<div class="modal-backdrop hidden" id="cancelModal">
+  <div class="modal-dialog">
+    <div class="modal-header">
+      <h3>Cancel Reservation</h3>
+      <button type="button" class="icon-btn" data-close-modal="cancelModal">✕</button>
+    </div>
+    <input type="hidden" id="cancelBookingId" />
+    <p id="cancelSummaryText" class="text-muted"></p>
+    <div class="quote-box">
+      <div class="quote-row"><span>Refund Policy</span><strong id="cancelPolicyLabel">Calculating…</strong></div>
+      <div class="quote-row total"><span>Estimated Refund</span><span id="cancelRefundAmt">$0.00</span></div>
+    </div>
+    <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:18px;">
+      <button type="button" class="btn btn-outline btn-sm" data-close-modal="cancelModal">Keep My Trip</button>
+      <button type="button" class="btn btn-danger btn-sm" id="confirmCancelBtn">Confirm Cancellation</button>
+    </div>
+  </div>
+</div>
+
+<!-- Printable E-Ticket / Receipt Modal -->
+<div class="modal-backdrop hidden" id="receiptModal">
+  <div class="modal-dialog" style="max-width:640px;">
+    <div class="modal-header no-print">
+      <h3>Travel Go E-Ticket & Receipt</h3>
+      <button type="button" class="icon-btn" data-close-modal="receiptModal">✕</button>
+    </div>
+    <div id="receiptContent"></div>
+    <div class="no-print" style="display:flex; justify-content:flex-end; gap:10px; margin-top:20px;">
+      <button type="button" class="btn btn-outline btn-sm" onclick="window.print()">Print / Save PDF</button>
+      <button type="button" class="btn btn-primary btn-sm" data-close-modal="receiptModal">Done</button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    window.initBookingsPage();
+  });
+</script>
+{% endblock %}

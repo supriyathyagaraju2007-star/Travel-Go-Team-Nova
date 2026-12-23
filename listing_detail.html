@@ -1,0 +1,257 @@
+{% extends "base.html" %}
+{% block title %}{{ listing.title }} — Travel Go{% endblock %}
+
+{% block content %}
+<section class="section-tight">
+  <div class="container">
+    <div style="margin-bottom:16px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px;">
+      <a href="{{ url_for('explore', category=listing.category) }}" class="text-teal fw-700" style="font-size:0.9rem;">← Back to {{ listing.category|title }}s</a>
+      <button type="button"
+              class="btn btn-outline btn-sm {% if current_user and listing.listing_id in current_user.saved_listings %}btn-danger{% endif %}"
+              data-wishlist-btn="{{ listing.listing_id }}"
+              data-wishlist-label="true">
+        {% if current_user and listing.listing_id in current_user.saved_listings %}♥ Saved in Wishlist{% else %}♡ Save to Wishlist{% endif %}
+      </button>
+    </div>
+
+    <div class="detail-grid">
+      <!-- Left Showcase & Info -->
+      <div>
+        <img src="{{ listing.image_url }}" alt="{{ listing.title }}" class="detail-hero-img" />
+
+        <div class="info-card mt-3">
+          <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:10px;">
+            <span class="badge badge-{{ listing.category }}">{{ listing.category }}</span>
+            <span class="chip">{{ listing.provider }}</span>
+            <span class="rating-pill">★ {{ '%.1f'|format(listing.rating) }} ({{ listing.review_count }} reviews)</span>
+            <span class="chip" id="liveAvailBadge" style="background:var(--teal-50); color:var(--teal-600);">
+              {{ listing.available_units }} {% if listing.category == 'hotel' %}rooms{% elif listing.category == 'flight' %}seats{% else %}spots{% endif %} left
+            </span>
+          </div>
+
+          <h1 style="margin:0 0 8px; font-size:clamp(1.55rem,3vw,2.15rem); font-weight:800; color:var(--ocean-900);">{{ listing.title }}</h1>
+          <p class="text-muted" style="margin:0 0 18px;">
+            {% if listing.origin %}{{ listing.origin }} → {% endif %}{{ listing.destination }}{% if listing.country %}, {{ listing.country }}{% endif %}
+          </p>
+          <p style="font-size:0.98rem; color:var(--text);">{{ listing.description }}</p>
+
+          {% if listing.metadata %}
+          <div class="meta-kv-grid">
+            {% for k, v in listing.metadata.items() %}
+              <div class="meta-kv">
+                <span>{{ k.replace('_', ' ') }}</span>
+                <strong>{{ v }}</strong>
+              </div>
+            {% endfor %}
+          </div>
+          {% endif %}
+
+          <h3 style="margin:24px 0 10px; font-size:1.05rem; color:var(--ocean-900);">Trip Highlights</h3>
+          <div class="chip-row">
+            {% for h in listing.highlights %}
+              <span class="chip" style="background:var(--sky-50); color:var(--ocean-900);">✓ {{ h }}</span>
+            {% endfor %}
+          </div>
+
+          <h3 style="margin:18px 0 10px; font-size:1.05rem; color:var(--ocean-900);">Included Amenities</h3>
+          <div class="chip-row">
+            {% for a in listing.amenities %}
+              <span class="chip">{{ a }}</span>
+            {% endfor %}
+          </div>
+        </div>
+
+        <!-- Traveler Reviews -->
+        <div class="info-card mt-3">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
+            <h2 style="margin:0; font-size:1.25rem; color:var(--ocean-900);">Traveler Reviews</h2>
+            <span class="rating-pill" style="font-size:1rem;" id="reviewAvgDisplay">★ {{ '%.1f'|format(listing.rating) }} · {{ reviews|length }} reviews</span>
+          </div>
+
+          <div id="reviewsList">
+            {% if reviews %}
+              {% for r in reviews %}
+                <div class="review-item">
+                  <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                    <strong>{{ r.title }}</strong>
+                    <span class="rating-pill">{% for _ in range(r.rating) %}★{% endfor %}</span>
+                  </div>
+                  <p style="margin:6px 0; color:var(--text-muted); font-size:0.92rem;">{{ r.comment }}</p>
+                  <small class="text-subtle">By {{ r.user_name }} · Traveled {{ r.travel_date }}</small>
+                </div>
+              {% endfor %}
+            {% else %}
+              <p class="text-muted" id="noReviewsMsg">No reviews yet — be the first traveler to share your experience!</p>
+            {% endif %}
+          </div>
+
+          {% if current_user %}
+            <form id="reviewForm" data-listing-id="{{ listing.listing_id }}" class="mt-3" style="padding-top:18px; border-top:1px solid var(--border);">
+              <h4 style="margin:0 0 12px; color:var(--ocean-900);">Write a Review</h4>
+              <div class="form-grid-2">
+                <div class="field">
+                  <label for="revRating">Rating</label>
+                  <select id="revRating" class="select" required>
+                    <option value="5">5 Stars — Extraordinary</option>
+                    <option value="4">4 Stars — Great</option>
+                    <option value="3">3 Stars — Good</option>
+                    <option value="2">2 Stars — Fair</option>
+                    <option value="1">1 Star — Needs Work</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="revTitle">Headline</label>
+                  <input type="text" id="revTitle" class="input" placeholder="e.g. Unforgettable sunset views!" required />
+                </div>
+              </div>
+              <div class="field mt-2">
+                <label for="revComment">Your Experience</label>
+                <textarea id="revComment" class="textarea" placeholder="Share helpful tips for fellow travelers…" required></textarea>
+              </div>
+              <button type="submit" class="btn btn-ocean btn-sm mt-2">Post Review</button>
+            </form>
+          {% else %}
+            <p class="text-muted mt-3"><a href="{{ url_for('auth_page', next=request.path) }}" class="text-teal fw-700">Sign in</a> to leave a review.</p>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- Right Sticky Booking Widget -->
+      <aside class="booking-widget">
+        <div style="display:flex; justify-content:space-between; align-items:baseline; margin-bottom:14px;">
+          <div>
+            {% if listing.original_price and listing.original_price > listing.price %}
+              <span class="price-old" style="font-size:0.86rem; color:var(--text-subtle); text-decoration:line-through; margin-right:6px;">${{ '%.0f'|format(listing.original_price) }}</span>
+            {% endif %}
+            <span style="font-size:1.85rem; font-weight:800; color:var(--ocean-900);">${{ '%.0f'|format(listing.price) }}</span>
+            <span class="text-subtle" style="font-size:0.86rem;">
+              {% if listing.category == 'hotel' %}/ night{% else %}/ traveler{% endif %}
+            </span>
+          </div>
+          <span class="badge badge-confirmed">Instant PNR</span>
+        </div>
+
+        <form id="bookingForm"
+              data-listing-id="{{ listing.listing_id }}"
+              data-category="{{ listing.category }}"
+              data-available="{{ listing.available_units }}">
+
+          <div class="form-grid-2">
+            <div class="field">
+              <label for="bkStartDate">
+                {% if listing.category == 'hotel' %}Check-In{% elif listing.category == 'flight' %}Departure{% else %}Start Date{% endif %}
+              </label>
+              <input type="date" id="bkStartDate" class="input" value="{{ week_iso }}" min="{{ today_iso }}" required />
+            </div>
+            <div class="field {% if listing.category == 'package' %}hidden{% endif %}">
+              <label for="bkEndDate">
+                {% if listing.category == 'hotel' %}Check-Out{% else %}Return (Optional){% endif %}
+              </label>
+              <input type="date" id="bkEndDate" class="input" min="{{ week_iso }}" />
+            </div>
+          </div>
+
+          <div class="form-grid-2 mt-2">
+            <div class="field">
+              <label for="bkQuantity">
+                {% if listing.category == 'hotel' %}Rooms{% else %}Travelers{% endif %}
+              </label>
+              <input type="number" id="bkQuantity" class="input" value="1" min="1" max="{{ [listing.available_units, 1]|max }}" required />
+            </div>
+            <div class="field">
+              <label for="bkTier">
+                {% if listing.category == 'flight' %}Cabin Class{% elif listing.category == 'hotel' %}Room Tier{% else %}Package Tier{% endif %}
+              </label>
+              <select id="bkTier" class="select">
+                {% for tier_name, mult in tiers.items() %}
+                  <option value="{{ tier_name }}">{{ tier_name }}{% if mult > 1 %} (×{{ mult }}){% endif %}</option>
+                {% endfor %}
+              </select>
+            </div>
+          </div>
+
+          <div class="field mt-2">
+            <label for="bkPromo">Promo Code (Optional)</label>
+            <div style="display:flex; gap:8px;">
+              <input type="text" id="bkPromo" class="input" placeholder="WELCOME15, TRAVEL10, SUMMER25" style="text-transform:uppercase;" />
+              <button type="button" id="applyPromoBtn" class="btn btn-outline btn-sm">Apply</button>
+            </div>
+            <small id="promoStatus" class="text-subtle"></small>
+          </div>
+
+          <div class="field mt-2">
+            <label for="bkPayment">Payment Method (Simulated)</label>
+            <select id="bkPayment" class="select">
+              <option value="Visa •••• 4242">Visa •••• 4242</option>
+              <option value="Mastercard •••• 8810">Mastercard •••• 8810</option>
+              <option value="Amex •••• 3001">Amex •••• 3001</option>
+              <option value="Travel Go Wallet">Travel Go Wallet</option>
+            </select>
+          </div>
+
+          <div class="field mt-2">
+            <label for="bkRequests">Special Requests</label>
+            <input type="text" id="bkRequests" class="input" placeholder="Window seat, late check-in, dietary note…" />
+          </div>
+
+          <div class="quote-box" id="quoteSummary">
+            <div class="quote-row"><span>Base Fare / Stay</span><strong id="qBase">$0.00</strong></div>
+            <div class="quote-row hidden" id="qDiscountRow"><span class="text-teal">Promo Discount</span><strong class="text-teal" id="qDiscount">-$0.00</strong></div>
+            <div class="quote-row"><span>Taxes & Cloud Fees (12%)</span><strong id="qTax">$0.00</strong></div>
+            <div class="quote-row total"><span>Total Due</span><span id="qTotal">$0.00</span></div>
+          </div>
+
+          <div id="bookingError" class="alert alert-error hidden"></div>
+
+          {% if listing.available_units > 0 %}
+            {% if current_user %}
+              <button type="submit" id="confirmBookingBtn" class="btn btn-coral btn-lg btn-block">Confirm & Reserve Trip</button>
+            {% else %}
+              <a href="{{ url_for('auth_page', next=request.path) }}" class="btn btn-primary btn-lg btn-block">Sign In to Complete Booking</a>
+            {% endif %}
+          {% else %}
+            <button type="button" class="btn btn-outline btn-lg btn-block" disabled>Currently Sold Out</button>
+          {% endif %}
+
+          <p class="text-subtle" style="font-size:0.78rem; text-align:center; margin:10px 0 0;">
+            Free cancellation (100% refund) up to 7 days prior · Instant SNS alert sent
+          </p>
+        </form>
+      </aside>
+    </div>
+
+    {% if related %}
+    <div class="mt-4" style="padding-top:28px; border-top:1px solid var(--border);">
+      <h2 style="margin:0 0 18px; color:var(--ocean-900);">Similar {{ listing.category|title }}s You Might Like</h2>
+      <div class="cards-grid">
+        {% for item in related %}
+        <article class="card">
+          <div class="card-media">
+            <a href="{{ url_for('listing_detail', listing_id=item.listing_id) }}">
+              <img src="{{ item.image_url }}" alt="{{ item.title }}" loading="lazy" />
+            </a>
+          </div>
+          <div class="card-body">
+            <div class="card-meta-row"><span>{{ item.provider }}</span><span class="rating-pill">★ {{ '%.1f'|format(item.rating) }}</span></div>
+            <h3 class="card-title"><a href="{{ url_for('listing_detail', listing_id=item.listing_id) }}">{{ item.title }}</a></h3>
+            <div class="card-footer">
+              <div class="price-block"><span class="price-now">${{ '%.0f'|format(item.price) }}</span></div>
+              <a href="{{ url_for('listing_detail', listing_id=item.listing_id) }}" class="btn btn-outline btn-sm">View</a>
+            </div>
+          </div>
+        </article>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    window.initDetailPage();
+  });
+</script>
+{% endblock %}

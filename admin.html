@@ -1,0 +1,219 @@
+{% extends "base.html" %}
+{% block title %}Admin Cloud Console — Travel Go{% endblock %}
+
+{% block content %}
+<section class="page-banner">
+  <div class="container">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+      <div>
+        <h1>Admin Cloud Operations Console</h1>
+        <p>Manage inventory, customer bookings, revenue analytics, and Amazon SNS advisories.</p>
+      </div>
+      <button type="button" class="btn btn-coral btn-sm" id="openNewListingBtn">+ Add Travel Listing</button>
+    </div>
+  </div>
+</section>
+
+<section class="section-tight">
+  <div class="container">
+    <!-- KPI Row -->
+    <div class="kpi-grid" id="adminKpiGrid">
+      <div class="kpi-card"><div class="kpi-label">Active Revenue</div><div class="kpi-value" id="kpiRevenue">$0</div><div class="kpi-sub">Confirmed & completed trips</div></div>
+      <div class="kpi-card"><div class="kpi-label">Total Bookings</div><div class="kpi-value" id="kpiBookings">0</div><div class="kpi-sub" id="kpiAvg">Avg value: $0</div></div>
+      <div class="kpi-card"><div class="kpi-label">Active Listings</div><div class="kpi-value" id="kpiListings">0</div><div class="kpi-sub">Flights, hotels & packages</div></div>
+      <div class="kpi-card"><div class="kpi-label">SNS Alerts Sent</div><div class="kpi-value" id="kpiNotifs">0</div><div class="kpi-sub" id="kpiUsers">0 registered users</div></div>
+    </div>
+
+    <!-- Analytics + Broadcast Advisory -->
+    <div class="admin-grid-2">
+      <div class="info-card">
+        <h3 style="margin:0 0 14px; color:var(--ocean-900);">Revenue by Category</h3>
+        <div id="revBars"></div>
+        <div class="mt-3" style="padding-top:14px; border-top:1px solid var(--border);">
+          <strong style="font-size:0.86rem; color:var(--ocean-900);">Low Inventory Alerts (≤ 10 left)</strong>
+          <div id="lowInvList" class="chip-row mt-1"></div>
+        </div>
+      </div>
+
+      <div class="info-card">
+        <h3 style="margin:0 0 8px; color:var(--ocean-900);">Broadcast SNS Travel Advisory</h3>
+        <p class="text-subtle" style="font-size:0.84rem; margin:0 0 12px;">
+          {% if sns_topic_configured and storage_mode == 'aws' %}
+            Publishes directly to your configured Amazon SNS topic.
+          {% else %}
+            Runs in Local Simulation Mode — stored persistently and pushed to every user's inbox.
+          {% endif %}
+        </p>
+        <form id="advisoryForm">
+          <div class="field">
+            <label for="advSubject">Alert Subject</label>
+            <input type="text" id="advSubject" class="input" placeholder="e.g. Flash Deal: 25% off Maldives Packages" required />
+          </div>
+          <div class="field mt-2">
+            <label for="advMessage">Message</label>
+            <textarea id="advMessage" class="textarea" placeholder="Write advisory or promotional alert…" required></textarea>
+          </div>
+          <button type="submit" class="btn btn-ocean btn-sm mt-2">Publish Advisory Alert</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Management Tabs -->
+    <div class="pill-tabs mb-2" id="adminTabs">
+      <button type="button" class="pill-tab active" data-panel="bookingsPanel">All Bookings</button>
+      <button type="button" class="pill-tab" data-panel="listingsPanel">Manage Listings</button>
+      <button type="button" class="pill-tab" data-panel="cloudPanel">AWS Cloud Status</button>
+    </div>
+
+    <!-- Bookings Panel -->
+    <div id="bookingsPanel" class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Booking / PNR</th>
+            <th>Traveler</th>
+            <th>Trip</th>
+            <th>Date & Qty</th>
+            <th>Total</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody id="adminBookingsBody">
+          <tr><td colspan="6" class="text-muted">Loading bookings…</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Listings Panel -->
+    <div id="listingsPanel" class="table-wrap hidden">
+      <table>
+        <thead>
+          <tr>
+            <th>ID / Category</th>
+            <th>Title</th>
+            <th>Destination</th>
+            <th>Price</th>
+            <th>Availability</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="adminListingsBody">
+          <tr><td colspan="7" class="text-muted">Loading listings…</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Cloud Inspector Panel -->
+    <div id="cloudPanel" class="info-card hidden">
+      <h3 style="margin:0 0 12px; color:var(--ocean-900);">AWS Infrastructure & Table Configuration</h3>
+      <div class="meta-kv-grid">
+        <div class="meta-kv"><span>Active Storage Mode</span><strong>{{ storage_mode | upper }}</strong></div>
+        <div class="meta-kv"><span>AWS Region</span><strong>{{ aws_region }}</strong></div>
+        <div class="meta-kv"><span>SNS Topic Configured</span><strong>{{ 'Yes' if sns_topic_configured else 'No (Simulated)' }}</strong></div>
+        <div class="meta-kv"><span>Auth Mechanism</span><strong>IAM Role / Default Chain</strong></div>
+      </div>
+      <h4 style="margin:20px 0 10px; color:var(--ocean-900);">Configured DynamoDB Table Names</h4>
+      <div class="meta-kv-grid">
+        {% for key, tname in table_config.items() %}
+          <div class="meta-kv"><span>{{ key }} table</span><strong>{{ tname }}</strong></div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Create / Edit Listing Modal -->
+<div class="modal-backdrop hidden" id="listingModal">
+  <div class="modal-dialog" style="max-width:640px;">
+    <div class="modal-header">
+      <h3 id="listingModalTitle">Add New Travel Listing</h3>
+      <button type="button" class="icon-btn" data-close-modal="listingModal">✕</button>
+    </div>
+    <form id="listingForm">
+      <input type="hidden" id="lstId" />
+      <div class="form-grid-2">
+        <div class="field">
+          <label for="lstCategory">Category</label>
+          <select id="lstCategory" class="select" required>
+            <option value="flight">Flight</option>
+            <option value="hotel">Hotel</option>
+            <option value="package">Package</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="lstProvider">Airline / Hotel / Operator</label>
+          <input type="text" id="lstProvider" class="input" required />
+        </div>
+      </div>
+      <div class="field mt-2">
+        <label for="lstTitle">Listing Title</label>
+        <input type="text" id="lstTitle" class="input" placeholder="e.g. Paris (CDG) → Rome (FCO)" required />
+      </div>
+      <div class="form-grid-3 mt-2">
+        <div class="field">
+          <label for="lstOrigin">Origin / Area</label>
+          <input type="text" id="lstOrigin" class="input" />
+        </div>
+        <div class="field">
+          <label for="lstDestination">Destination</label>
+          <input type="text" id="lstDestination" class="input" required />
+        </div>
+        <div class="field">
+          <label for="lstCountry">Country</label>
+          <input type="text" id="lstCountry" class="input" />
+        </div>
+      </div>
+      <div class="form-grid-3 mt-2">
+        <div class="field">
+          <label for="lstPrice">Price (USD)</label>
+          <input type="number" id="lstPrice" class="input" min="1" step="0.01" required />
+        </div>
+        <div class="field">
+          <label for="lstAvail">Available Units</label>
+          <input type="number" id="lstAvail" class="input" min="0" value="15" required />
+        </div>
+        <div class="field">
+          <label for="lstTotal">Total Units</label>
+          <input type="number" id="lstTotal" class="input" min="1" value="20" required />
+        </div>
+      </div>
+      <div class="field mt-2">
+        <label for="lstDescription">Description</label>
+        <textarea id="lstDescription" class="textarea" required></textarea>
+      </div>
+      <div class="field mt-2">
+        <label for="lstHighlights">Highlights (comma-separated)</label>
+        <input type="text" id="lstHighlights" class="input" placeholder="Direct Flight, Free Wi-Fi, Breakfast Included" />
+      </div>
+      <div class="field mt-2">
+        <label for="lstImage">Image URL</label>
+        <select id="lstImage" class="select">
+          <option value="/static/images/dest-tokyo.jpg">Tokyo Skyline</option>
+          <option value="/static/images/dest-santorini.jpg">Santorini Cliffs</option>
+          <option value="/static/images/dest-swiss.jpg">Swiss Alps</option>
+          <option value="/static/images/dest-bali.jpg">Bali Villas</option>
+          <option value="/static/images/dest-maldives.jpg">Maldives Overwater</option>
+          <option value="/static/images/hero-coast.jpg">Tropical Coast</option>
+        </select>
+      </div>
+      <label style="display:inline-flex; align-items:center; gap:8px; margin-top:12px; font-size:0.9rem; font-weight:600; cursor:pointer;">
+        <input type="checkbox" id="lstFeatured" /> Feature on homepage
+      </label>
+      <div id="lstError" class="alert alert-error hidden mt-2"></div>
+      <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:18px;">
+        <button type="button" class="btn btn-outline btn-sm" data-close-modal="listingModal">Cancel</button>
+        <button type="submit" class="btn btn-primary btn-sm">Save Listing</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    window.initAdminPage();
+  });
+</script>
+{% endblock %}

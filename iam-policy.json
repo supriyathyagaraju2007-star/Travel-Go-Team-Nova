@@ -1,0 +1,44 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "TravelGoDynamoDBTableAccess",
+      "Effect": "Allow",
+      "Action": [
+        "dynamodb:GetItem",
+        "dynamodb:PutItem",
+        "dynamodb:UpdateItem",
+        "dynamodb:DeleteItem",
+        "dynamodb:Query",
+        "dynamodb:Scan",
+        "dynamodb:BatchGetItem",
+        "dynamodb:BatchWriteItem",
+        "dynamodb:DescribeTable",
+        "dynamodb:ConditionCheckItem"
+      ],
+      "Resource": [
+        "arn:aws:dynamodb:us-east-1:<ACCOUNT_ID>:table/TravelGo_Users",
+        "arn:aws:dynamodb:us-east-1:<ACCOUNT_ID>:table/TravelGo_Users/index/*",
+        "arn:aws:dynamodb:us-east-1:<ACCOUNT_ID>:table/TravelGo_Listings",
+        "arn:aws:dynamodb:us-east-1:<ACCOUNT_ID>:table/TravelGo_Listings/index/*",
+        "arn:aws:dynamodb:us-east-1:<ACCOUNT_ID>:table/TravelGo_Bookings",
+        "arn:aws:dynamodb:us-east-1:<ACCOUNT_ID>:table/TravelGo_Bookings/index/*",
+        "arn:aws:dynamodb:us-east-1:<ACCOUNT_ID>:table/TravelGo_Notifications",
+        "arn:aws:dynamodb:us-east-1:<ACCOUNT_ID>:table/TravelGo_Notifications/index/*",
+        "arn:aws:dynamodb:us-east-1:<ACCOUNT_ID>:table/TravelGo_Reviews",
+        "arn:aws:dynamodb:us-east-1:<ACCOUNT_ID>:table/TravelGo_Reviews/index/*"
+      ]
+    },
+    {
+      "Sid": "TravelGoSNSPublishAccess",
+      "Effect": "Allow",
+      "Action": [
+        "sns:Publish",
+        "sns:GetTopicAttributes"
+      ],
+      "Resource": [
+        "arn:aws:sns:us-east-1:<ACCOUNT_ID>:TravelGo-Notifications"
+      ]
+    }
+  ]
+}

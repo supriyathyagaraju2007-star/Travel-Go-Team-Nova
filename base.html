@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}Travel Go — Cloud-Based Travel Booking Platform{% endblock %}</title>
+  <meta name="description" content="Book flights, boutique hotels, and curated vacation packages powered by AWS DynamoDB, SNS, IAM, and EC2." />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+  <script>
+    window.TRAVELGO_USER = {{ current_user | tojson if current_user else 'null' }};
+    window.TRAVELGO_MODE = {{ storage_mode | tojson }};
+  </script>
+</head>
+<body>
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a href="{{ url_for('index') }}" class="brand" aria-label="Travel Go Home">
+        <span class="brand-badge">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/>
+          </svg>
+        </span>
+        Travel <span class="accent">Go</span>
+      </a>
+
+      <nav class="nav-links" id="navLinks">
+        <a href="{{ url_for('index') }}" class="nav-link {% if request.endpoint == 'index' %}active{% endif %}">Home</a>
+        <a href="{{ url_for('explore') }}" class="nav-link {% if request.endpoint == 'explore' %}active{% endif %}">Explore</a>
+        <a href="{{ url_for('explore', category='flight') }}" class="nav-link">Flights</a>
+        <a href="{{ url_for('explore', category='hotel') }}" class="nav-link">Hotels</a>
+        <a href="{{ url_for('explore', category='package') }}" class="nav-link">Packages</a>
+        {% if current_user %}
+          <a href="{{ url_for('bookings_page') }}" class="nav-link {% if request.endpoint == 'bookings_page' %}active{% endif %}">My Trips</a>
+        {% endif %}
+        {% if current_user and current_user.role == 'admin' %}
+          <a href="{{ url_for('admin_page') }}" class="nav-link {% if request.endpoint == 'admin_page' %}active{% endif %}">Admin Console</a>
+        {% endif %}
+      </nav>
+
+      <div class="nav-actions">
+        <span class="mode-pill {{ storage_mode }}" title="Active Persistence Backend ({{ aws_region }})">
+          <span class="mode-dot"></span>
+          {% if storage_mode == 'aws' %}AWS Cloud{% else %}Local Demo{% endif %}
+        </span>
+
+        {% if current_user %}
+          <button type="button" class="icon-btn" id="openNotifBtn" aria-label="Notifications" title="SNS Travel Alerts">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>
+            </svg>
+            <span class="notif-badge {% if not unread_notifications %}hidden{% endif %}" id="navNotifBadge">{{ unread_notifications }}</span>
+          </button>
+
+          <div class="user-menu-wrap">
+            <button type="button" class="user-chip" id="userMenuBtn" aria-expanded="false">
+              <span class="avatar">{{ current_user.full_name[:1]|upper }}</span>
+              <span class="user-chip-name">{{ current_user.full_name.split(' ')[0] }}</span>
+            </button>
+            <div class="user-dropdown hidden" id="userDropdown">
+              <div class="dropdown-header">
+                <strong>{{ current_user.full_name }}</strong>
+                <span>{{ current_user.email }}</span>
+              </div>
+              <a href="{{ url_for('bookings_page') }}" class="dropdown-item">My Trips & Wishlist</a>
+              {% if current_user.role == 'admin' %}
+                <a href="{{ url_for('admin_page') }}" class="dropdown-item">Admin Cloud Console</a>
+              {% endif %}
+              <button type="button" class="dropdown-item" id="drawerTriggerMenu">SNS Alerts Inbox</button>
+              <button type="button" class="dropdown-item danger" id="logoutBtn">Sign Out</button>
+            </div>
+          </div>
+        {% else %}
+          <a href="{{ url_for('auth_page') }}" class="btn btn-primary btn-sm">Sign In</a>
+        {% endif %}
+
+        <button type="button" class="icon-btn mobile-toggle" id="mobileMenuBtn" aria-label="Menu">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    {% block content %}{% endblock %}
+  </main>
+
+  <!-- Slide-out Notifications Drawer (Amazon SNS / Simulated) -->
+  <div class="drawer-backdrop hidden" id="notifBackdrop"></div>
+  <aside class="drawer hidden" id="notifDrawer" aria-label="Travel Notifications">
+    <div class="drawer-header">
+      <div>
+        <strong style="font-size:1.05rem; color: var(--ocean-900);">Travel Alerts & SNS Log</strong>
+        <div class="text-subtle" style="font-size:0.78rem;">
+          {% if storage_mode == 'aws' %}Live Amazon SNS Topic{% else %}Local SNS Simulation Mode{% endif %}
+        </div>
+      </div>
+      <div style="display:flex; gap:8px; align-items:center;">
+        <button type="button" class="btn btn-outline btn-sm" id="markAllReadBtn">Mark Read</button>
+        <button type="button" class="icon-btn" id="closeNotifBtn" aria-label="Close">✕</button>
+      </div>
+    </div>
+    <div class="drawer-body" id="notifDrawerBody">
+      <p class="text-muted">Loading notifications…</p>
+    </div>
+  </aside>
+
+  <!-- Toast Container -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <footer>
+    <div class="container">
+      <div class="footer-grid">
+        <div>
+          <div class="brand" style="color:#fff; margin-bottom:12px;">
+            <span class="brand-badge">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/>
+              </svg>
+            </span>
+            Travel <span class="accent">Go</span>
+          </div>
+          <p style="font-size:0.88rem; max-width:320px; color:rgba(255,255,255,0.72);">
+            Cloud-native travel booking platform for flights, boutique hotels, and curated holiday packages. Built on Flask, Boto3, Amazon DynamoDB, Amazon SNS, IAM, and EC2.
+          </p>
+        </div>
+        <div>
+          <h4>Explore</h4>
+          <ul>
+            <li><a href="{{ url_for('explore', category='flight') }}">Flights</a></li>
+            <li><a href="{{ url_for('explore', category='hotel') }}">Hotels & Villas</a></li>
+            <li><a href="{{ url_for('explore', category='package') }}">Tour Packages</a></li>
+            <li><a href="{{ url_for('explore') }}">All Deals</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4>Traveler Tools</h4>
+          <ul>
+            <li><a href="{{ url_for('bookings_page') }}">My Trips & PNR</a></li>
+            <li><a href="{{ url_for('bookings_page') }}#wishlist">Saved Wishlist</a></li>
+            <li><a href="{{ url_for('auth_page') }}">Sign In / Register</a></li>
+            <li><a href="/api/health" target="_blank" rel="noopener">API Health Status</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4>AWS Architecture</h4>
+          <ul>
+            <li>Amazon DynamoDB (5 tables)</li>
+            <li>Amazon SNS (Event Alerts)</li>
+            <li>AWS IAM Instance Profile</li>
+            <li>Amazon EC2 + Gunicorn + Nginx</li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>© 2026 Travel Go. All rights reserved.</span>
+        <span>Region: {{ aws_region }} · Mode: {% if storage_mode == 'aws' %}Amazon DynamoDB + SNS{% else %}Local Demo Mode (instance/demo_data.json){% endif %}</span>
+      </div>
+    </div>
+  </footer>
+
+  <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

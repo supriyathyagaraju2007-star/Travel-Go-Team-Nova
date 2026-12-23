@@ -1,0 +1,248 @@
+{% extends "base.html" %}
+{% block title %}Travel Go — Book Flights, Hotels & Curated Packages{% endblock %}
+
+{% block content %}
+{% if not_found_banner %}
+  <div class="container mt-2">
+    <div class="alert alert-info">That page could not be found — explore our featured trips below!</div>
+  </div>
+{% endif %}
+
+<!-- Hero Section -->
+<section class="hero">
+  <img src="{{ url_for('static', filename='images/hero-coast.jpg') }}" alt="Turquoise coastal island resort" class="hero-bg" />
+  <div class="hero-overlay"></div>
+  <div class="container hero-content">
+    <span class="hero-eyebrow">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+      Cloud-Based Travel Booking Platform
+    </span>
+    <h1>Discover the World, Seamlessly Booked in the Cloud.</h1>
+    <p class="lead">
+      Compare direct flights, cliffside boutique hotels, and curated vacation packages with instant PNR confirmation and real-time travel alerts.
+    </p>
+
+    <div class="search-widget">
+      <div class="search-tabs" id="heroTabs">
+        <button type="button" class="search-tab active" data-category="all">All Trips</button>
+        <button type="button" class="search-tab" data-category="flight">Flights</button>
+        <button type="button" class="search-tab" data-category="hotel">Hotels</button>
+        <button type="button" class="search-tab" data-category="package">Packages</button>
+      </div>
+      <form id="heroSearchForm" class="search-grid">
+        <input type="hidden" name="category" id="heroCategory" value="all" />
+        <div class="field">
+          <label for="heroQuery">Destination or Keyword</label>
+          <input type="text" id="heroQuery" name="q" class="input" placeholder="Tokyo, Santorini, Bali, Maldives…" />
+        </div>
+        <div class="field">
+          <label for="heroOrigin">From (Optional)</label>
+          <input type="text" id="heroOrigin" name="origin" class="input" placeholder="New York, London…" />
+        </div>
+        <div class="field">
+          <label for="heroDate">Departure / Check-In</label>
+          <input type="date" id="heroDate" class="input" value="{{ week_iso }}" min="{{ today_iso }}" />
+        </div>
+        <button type="submit" class="btn btn-coral btn-lg">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          Search
+        </button>
+      </form>
+    </div>
+  </div>
+</section>
+
+<!-- Live Stats Strip -->
+<section class="stats-strip">
+  <div class="container">
+    <div class="stats-bar">
+      <div class="stat-cell">
+        <div class="stat-value">{{ counts.flight }}</div>
+        <div class="stat-label">Direct Flight Routes</div>
+      </div>
+      <div class="stat-cell">
+        <div class="stat-value">{{ counts.hotel }}</div>
+        <div class="stat-label">Boutique Hotels & Villas</div>
+      </div>
+      <div class="stat-cell">
+        <div class="stat-value">{{ counts.package }}</div>
+        <div class="stat-label">Curated Tour Packages</div>
+      </div>
+      <div class="stat-cell">
+        <div class="stat-value">{{ counts.destinations }}+</div>
+        <div class="stat-label">Global Destinations</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Top Destinations -->
+<section class="section">
+  <div class="container">
+    <div class="section-head">
+      <div>
+        <h2>Trending Destinations</h2>
+        <p>Handpicked getaways loved by Travel Go explorers this season.</p>
+      </div>
+      <a href="{{ url_for('explore') }}" class="btn btn-outline btn-sm">Explore All →</a>
+    </div>
+    <div class="dest-grid">
+      <a href="{{ url_for('explore', q='Tokyo') }}" class="dest-tile">
+        <img src="{{ url_for('static', filename='images/dest-tokyo.jpg') }}" alt="Tokyo skyline" />
+        <div class="dest-tile-info"><strong>Tokyo</strong><span>Japan · Flights, Stays & Rail</span></div>
+      </a>
+      <a href="{{ url_for('explore', q='Santorini') }}" class="dest-tile">
+        <img src="{{ url_for('static', filename='images/dest-santorini.jpg') }}" alt="Santorini cliffside" />
+        <div class="dest-tile-info"><strong>Santorini</strong><span>Greece · Cliffside Suites</span></div>
+      </a>
+      <a href="{{ url_for('explore', q='Switzerland') }}" class="dest-tile">
+        <img src="{{ url_for('static', filename='images/dest-swiss.jpg') }}" alt="Swiss Alps" />
+        <div class="dest-tile-info"><strong>Swiss Alps</strong><span>Switzerland · Scenic Rail</span></div>
+      </a>
+      <a href="{{ url_for('explore', q='Bali') }}" class="dest-tile">
+        <img src="{{ url_for('static', filename='images/dest-bali.jpg') }}" alt="Bali villas" />
+        <div class="dest-tile-info"><strong>Bali</strong><span>Indonesia · Wellness Villas</span></div>
+      </a>
+      <a href="{{ url_for('explore', q='Maldives') }}" class="dest-tile">
+        <img src="{{ url_for('static', filename='images/dest-maldives.jpg') }}" alt="Maldives lagoon" />
+        <div class="dest-tile-info"><strong>Maldives</strong><span>Atolls · Overwater Resorts</span></div>
+      </a>
+    </div>
+  </div>
+</section>
+
+<!-- Featured Deals Grid -->
+<section class="section-tight">
+  <div class="container">
+    <div class="section-head">
+      <div>
+        <h2>Featured Deals & Signature Trips</h2>
+        <p>Instant seat & room inventory synced through our cloud booking API.</p>
+      </div>
+      <div class="pill-tabs">
+        <a href="{{ url_for('explore', category='all') }}" class="pill-tab active">All</a>
+        <a href="{{ url_for('explore', category='flight') }}" class="pill-tab">Flights</a>
+        <a href="{{ url_for('explore', category='hotel') }}" class="pill-tab">Hotels</a>
+        <a href="{{ url_for('explore', category='package') }}" class="pill-tab">Packages</a>
+      </div>
+    </div>
+
+    <div class="cards-grid">
+      {% for item in featured_listings %}
+      <article class="card">
+        <div class="card-media">
+          <a href="{{ url_for('listing_detail', listing_id=item.listing_id) }}">
+            <img src="{{ item.image_url }}" alt="{{ item.title }}" loading="lazy" />
+          </a>
+          <div class="card-badges">
+            <span class="badge badge-{{ item.category }}">{{ item.category }}</span>
+            {% if item.available_units == 0 %}
+              <span class="badge badge-sold_out">Sold Out</span>
+            {% elif item.is_featured %}
+              <span class="badge badge-featured">Top Pick</span>
+            {% endif %}
+          </div>
+          <button type="button"
+                  class="heart-btn {% if current_user and item.listing_id in current_user.saved_listings %}saved{% endif %}"
+                  data-wishlist-btn="{{ item.listing_id }}"
+                  aria-label="Save to wishlist">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="{% if current_user and item.listing_id in current_user.saved_listings %}currentColor{% else %}none{% endif %}" stroke="currentColor" stroke-width="2">
+              <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>
+            </svg>
+          </button>
+        </div>
+        <div class="card-body">
+          <div class="card-meta-row">
+            <span>{{ item.provider }}</span>
+            <span class="rating-pill">★ {{ '%.1f'|format(item.rating) }}</span>
+          </div>
+          <h3 class="card-title"><a href="{{ url_for('listing_detail', listing_id=item.listing_id) }}">{{ item.title }}</a></h3>
+          <div class="card-route">{{ item.destination }}{% if item.country %}, {{ item.country }}{% endif %} · {{ item.available_units }} left</div>
+          <div class="chip-row">
+            {% for h in item.highlights[:3] %}
+              <span class="chip">{{ h }}</span>
+            {% endfor %}
+          </div>
+          <div class="card-footer">
+            <div class="price-block">
+              {% if item.original_price and item.original_price > item.price %}
+                <span class="price-old">${{ '%.0f'|format(item.original_price) }}</span>
+              {% endif %}
+              <span class="price-now">${{ '%.0f'|format(item.price) }}</span>
+              <span class="price-unit">
+                {% if item.category == 'hotel' %}/ night{% else %}/ traveler{% endif %}
+              </span>
+            </div>
+            <a href="{{ url_for('listing_detail', listing_id=item.listing_id) }}" class="btn btn-primary btn-sm">View & Book</a>
+          </div>
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- Promo Banner -->
+<section class="section">
+  <div class="container">
+    <div class="promo-banner">
+      <div>
+        <span class="badge badge-featured" style="margin-bottom:12px;">Limited Season Offer</span>
+        <h2 style="margin:0 0 8px; font-size:1.95rem; font-weight:800;">Save 25% on Boutique Hotels & Packages</h2>
+        <p style="margin:0; opacity:0.88; max-width:540px;">
+          Unlock instant savings on stays and curated multi-day escapes over $300. First-time travelers can also use <strong>WELCOME15</strong> or <strong>TRAVEL10</strong> at checkout.
+        </p>
+      </div>
+      <div class="promo-code-box">
+        <div>
+          <div style="font-size:0.72rem; text-transform:uppercase; opacity:0.8;">Promo Code</div>
+          <code>SUMMER25</code>
+        </div>
+        <button type="button" class="btn btn-coral btn-sm" onclick="copyPromo('SUMMER25')">Copy Code</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- AWS Cloud Architecture Strip -->
+<section class="section-tight">
+  <div class="container">
+    <div class="section-head">
+      <div>
+        <h2>Powered by AWS Cloud Architecture</h2>
+        <p>Enterprise-grade reliability with seamless Local Demo Mode fallback.</p>
+      </div>
+    </div>
+    <div class="cloud-grid">
+      <div class="cloud-card">
+        <div class="cloud-icon">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5V19A9 3 0 0 0 21 19V5"/><path d="M3 12A9 3 0 0 0 21 12"/></svg>
+        </div>
+        <h3>Amazon DynamoDB</h3>
+        <p>Stores users, travel listings, bookings, reviews, and notifications across 5 dedicated NoSQL tables.</p>
+      </div>
+      <div class="cloud-card">
+        <div class="cloud-icon">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+        </div>
+        <h3>Amazon SNS</h3>
+        <p>Dispatches booking confirmations, trip modifications, cancellations, refunds, and travel advisories.</p>
+      </div>
+      <div class="cloud-card">
+        <div class="cloud-icon">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        </div>
+        <h3>AWS IAM Roles</h3>
+        <p>Zero hardcoded credentials — authenticates via Boto3 default chain and least-privilege EC2 instance profiles.</p>
+      </div>
+      <div class="cloud-card">
+        <div class="cloud-icon">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="8" rx="2"/><rect x="2" y="14" width="20" height="8" rx="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/></svg>
+        </div>
+        <h3>Amazon EC2</h3>
+        <p>Production-ready deployment with Gunicorn WSGI workers, Nginx reverse proxy, and systemd supervision.</p>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

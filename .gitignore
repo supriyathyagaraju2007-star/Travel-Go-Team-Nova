@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+
+# Virtual Environment
+.venv/
+venv/
+env/
+
+# Environment Variables (never commit local overrides)
+.env
+*.env.local
+
+# Logs & OS files
+*.log
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Runtime local state backups (keep seed demo_data.json if desired, ignore temp files)
+instance/*.tmp
+instance/*.bak
+instance/notifications.log
